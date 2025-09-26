@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MozaBeat</title>
+<style>
+  /* ===== Reset & Base ===== */
+  :root{
+    --bg1: #FFEEF5;
+    --bg2: #E8F8FF;
+    --bg3: #E8FFEF;
+    --card-bg: rgba(255,255,255,0.85);
+    --accent-pink: #ff6fa3;
+    --accent-purple: #7b46ff;
+    --accent-green: #5bc98a;
+    --shadow: 0 8px 24px rgba(0,0,0,0.12);
+    --radius: 20px;
+    --bubble-size: 120px;
+    --font-fallback: "Comic Sans MS", "ComicNeue", "Segoe UI", Arial, sans-serif;
+  }
+  html,body {height:100%; margin:0; font-family: var(--font-fallback); background: linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3)); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; color:#333;}
+  .center-wrap{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; box-sizing:border-box;}
+
+  /* Header */
+  .card {
+    background: var(--card-bg);
+    backdrop-filter: blur(6px);
+    border-radius: var(--radius);
+    padding: 30px;
+    max-width: 960px;
+    width: 100%;
+    box-shadow: var(--shadow);
+    display:flex;
+    gap:30px;
+    flex-wrap:wrap;
+    align-items:flex-start;
+  }
+  .header {
+    display:flex;
+    gap:16px;
+    align-items:center;
+    flex:1 1 300px;
+    min-width:250px;
+  }
+  .logo {
+    width:96px;
+    height:96px;
+    border-radius:16px;
+    object-fit:cover;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+    border: 4px solid rgba(255,255,255,0.6);
+    background: linear-gradient(135deg,#fff,#ffeef5);
+  }
+  .title h1{margin:0;font-size:20px;color:var(--accent-purple)}
+  .title h2{margin:2px 0 0 0;font-size:14px;color:#555}
+  .tagline {margin-top:6px;font-style:italic;color:#7b46ff;font-size:12px}
+
+  /* Page containers */
+  .panel { width:100%; max-width:600px; margin:0 auto; }
+  .hidden { display:none !important; }
+
+  form { display:flex; flex-direction:column; gap:12px; }
+  label{ font-weight:bold; color:var(--accent-pink); font-size:14px;}
+  input[type="text"],input[type="password"],select,textarea,input[type="file"]{
+    padding:10px 12px;border-radius:12px;border:2px solid rgba(255,111,150,0.2); outline:none; font-size:14px; background:rgba(255,255,255,0.8);
+  }
+  textarea{ min-height:90px; resize:vertical; }
+  .btn { padding:10px 14px; border-radius:12px; border:0; cursor:pointer; font-weight:bold; background: linear-gradient(90deg,#ff6fa3,#ff9ccf); color:#fff; box-shadow:0 8px 18px rgba(123,70,255,0.08); transform-origin:center; transition:transform .12s ease; }
+  .btn:hover{ transform:scale(1.05); }
+  .btn.small{ padding:6px 10px; border-radius:10px; font-size:13px; }
+  .btn.logout{ background: linear-gradient(90deg,#7b46ff,#a072ff); }
+  .btn.delete{ background: linear-gradient(90deg,#ff6b6b,#ff8f8f); }
+  .actions{ display:flex; gap:8px; flex-wrap:wrap; }
+
+  .top-row{ display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .box { background: rgba(255,255,255,0.9); padding:16px; border-radius:14px; box-shadow:0 6px 14px rgba(0,0,0,0.06); }
+
+  /* Tables */
+  table{ width:100%; border-collapse:collapse; font-size:14px; margin-top:8px; }
+  th,td{ padding:10px; border:1px solid rgba(255,111,150,0.08); text-align:left; vertical-align:middle; }
+  th{ background: linear-gradient(90deg,#ffd7ea,#ffeef8); color:var(--accent-pink); font-weight:bold; }
+  td img.thumb{ width:48px; height:48px; object-fit:cover; border-radius:8px; box-shadow:0 4px 10px rgba(0,0,0,0.08); }
+
+  /* Modals */
+  .modal-overlay{ position:fixed; inset:0; background: rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:1200; padding:16px; }
+  .modal { width:100%; max-width:720px; background:#fff; border-radius:16px; padding:18px; max-height:90vh; overflow:auto; }
+  .modal .close{ float:right; border:0; background:transparent; font-size:18px; color:var(--accent-pink); cursor:pointer; }
+  .modal h3{ margin-top:6px; color:var(--accent-purple); }
+
+  /* popup */
+  .popup { position:fixed; left:50%; top:45%; transform:translate(-50%,-50%); background:var(--accent-green); color:#fff; padding:14px 20px; border-radius:12px; box-shadow:0 8px 28px rgba(0,0,0,0.2); z-index:1300; display:none; }
+
+  /* small helper */
+  .muted{ color:#666; font-size:13px; }
+  .small{ font-size:13px; }
+  input[readonly]{ opacity:0.9; background:rgba(250,250,250,0.9); }
+
+  /* responsive */
+  @media (max-width:600px){
+    .card{ padding:18px; border-radius:14px; gap:14px; }
+    .logo{ width:72px; height:72px; }
+    .panel{ max-width:100%; }
+    th,td{ font-size:12px; padding:8px; }
+    .btn{ padding:8px 10px; font-size:14px; }
+    .modal{ padding:12px; border-radius:12px; }
+  }
+
+  /* decorative bubbles */
+  .bubble { position:absolute; border-radius:50%; filter: blur(14px); opacity:0.12; z-index:0; }
+  .b1{ width:160px; height:160px; background:linear-gradient(90deg,#ffd7ea,#ffeef8); right:10%; top:6%; }
+  .b2{ width:120px; height:120px; background:linear-gradient(90deg,#dff7ff,#e8ffef); left:6%; bottom:10%; }
+
+</style>
+</head>
+<body>
+  <div class="bubble b1" aria-hidden="true"></div>
+  <div class="bubble b2" aria-hidden="true"></div>
+
+  <div class="center-wrap">
+    <div class="card" role="main">
+      <div class="header">
+        <img src="logo.jpeg" alt="Logo" class="logo" id="logoImg" onerror="this.style.display='none'">
+        <div class="title">
+          <h1>MozaBeat</h1>
+          <h2>MozaBeat Entertainment</h2>
+          <div class="tagline">Feel the beat, Live the Dream</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <!-- LOGIN PAGE -->
+        <section id="loginPage">
+          <div class="box">
+            <h3 style="margin-top:0;color:var(--accent-purple)">Masuk</h3>
+            <form id="loginForm">
+              <label for="loginUser">Nama pengguna</label>
+              <input id="loginUser" type="text" placeholder="masukkan username" required>
+              <label for="loginPass">Kata sandi</label>
+              <input id="loginPass" type="password" placeholder="kata sandi" required>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button type="submit" class="btn">Masuk</button>
+                <div class="muted small">Masukan sesuai username yang dibuat.</div>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- STAFF PAGE (Attendance form) -->
+        <section id="staffPage" class="hidden">
+          <div class="top-row">
+            <div>
+              <h3 style="margin:0;color:var(--accent-purple)">Daftar Hadir</h3>
+              <div class="muted small">Isi data ini saat hadir atau tidak hadir</div>
+            </div>
+            <div>
+              <button id="logoutStaff" class="btn logout">Kembali ke Login</button>
+            </div>
+          </div>
+
+          <div class="box" style="margin-top:12px">
+            <form id="attendanceForm">
+              <label for="attName">Nama</label>
+              <input id="attName" type="text" required readonly>
+
+              <label for="attTime">Waktu</label>
+              <input id="attTime" type="text" readonly>
+
+              <label for="attStatus">Status</label>
+              <select id="attStatus" required>
+                <option value="">-- pilih status --</option>
+                <option value="Hadir">Hadir</option>
+                <option value="Tidak Hadir">Tidak Hadir</option>
+              </select>
+
+              <label for="attActivity">Kegiatan / Tugas (opsional)</label>
+              <textarea id="attActivity" placeholder="Tulis aktivitas singkat..."></textarea>
+
+              <label for="attPhoto">Foto (opsional)</label>
+              <input id="attPhoto" type="file" accept="image/*">
+
+              <div>
+                <button type="submit" class="btn">Kirim</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- BOSS PAGE (Management) -->
+        <section id="bossPage" class="hidden">
+          <div class="top-row">
+            <div>
+              <h3 style="margin:0;color:var(--accent-purple)">Panel Manajemen</h3>
+              <div class="muted small">Kelola staf dan daftar hadir</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button id="logoutBoss" class="btn logout">Kembali ke Login</button>
+            </div>
+          </div>
+
+          <!-- Add staff -->
+          <div class="box" style="margin-top:12px">
+            <h4 style="margin:0 0 10px 0;color:var(--accent-pink)">Tambah Staf Baru</h4>
+            <form id="addStaffForm">
+              <label for="newUser">Username</label>
+              <input id="newUser" type="text" required>
+              <label for="newPass">Password</label>
+              <input id="newPass" type="password" required>
+              <label for="newFullName">Nama Lengkap</label>
+              <input id="newFullName" type="text" required>
+              <label for="newPos">Posisi</label>
+              <input id="newPos" type="text" required>
+              <label for="newPhoto">Foto (opsional)</label>
+              <input id="newPhoto" type="file" accept="image/*">
+              <div style="margin-top:8px;">
+                <button type="submit" class="btn">Tambahkan</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Staff list -->
+          <div class="box" style="margin-top:12px">
+            <h4 style="margin:0 0 8px 0;color:var(--accent-pink)">Daftar Staf</h4>
+            <div id="staffTableWrap">
+              <table id="staffTable">
+                <thead>
+                  <tr><th>Nama Lengkap</th><th>Posisi</th><th>Username</th><th>Foto</th><th>Aksi</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div id="noStaff" class="muted small" style="display:none;margin-top:8px">Belum ada staf.</div>
+          </div>
+
+          <!-- Attendance records -->
+          <div class="box" style="margin-top:12px">
+            <h4 style="margin:0 0 8px 0;color:var(--accent-pink)">Catatan Kehadiran</h4>
+            <div id="attTableWrap">
+              <table id="attTable">
+                <thead>
+                  <tr><th>Nama</th><th>Waktu</th><th>Status</th><th>Kegiatan</th><th>Foto</th><th>Aksi</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div id="noAttendances" class="muted small" style="display:none;margin-top:8px">Belum ada catatan hadir.</div>
+          </div>
+
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <div id="staffEditModal" class="modal-overlay hidden" aria-hidden="true">
+    <div class="modal">
+      <button class="close" onclick="closeStaffEdit()">✕</button>
+      <h3>Edit Staf</h3>
+      <form id="staffEditForm">
+        <input id="editUsername" type="text" readonly style="display:none;">
+        <label>Username</label>
+        <input id="editUsernameDisplay" type="text" readonly>
+        <label for="editPass">Password baru (kosong = tidak ganti)</label>
+        <input id="editPass" type="password" placeholder="biarkan kosong jika tidak ganti">
+        <label for="editFullName">Nama Lengkap</label>
+        <input id="editFullName" type="text" required>
+        <label for="editPos">Posisi</label>
+        <input id="editPos" type="text" required>
+        <label for="editPhoto">Foto baru (opsional)</label>
+        <input id="editPhoto" type="file" accept="image/*">
+        <div style="margin-top:10px;">
+          <button type="submit" class="btn">Simpan Perubahan</button>
+          <button type="button" class="btn small delete" onclick="deleteStaffFromModal()">Hapus Staf</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="attEditModal" class="modal-overlay hidden" aria-hidden="true">
+    <div class="modal">
+      <button class="close" onclick="closeAttEdit()">✕</button>
+      <h3>Edit Kehadiran</h3>
+      <form id="attEditForm">
+        <input id="editAttIndex" type="hidden">
+        <label for="editAttName">Nama</label>
+        <input id="editAttName" type="text" required>
+        <label for="editAttTime">Waktu</label>
+        <input id="editAttTime" type="text" required>
+        <label for="editAttStatus">Status</label>
+        <select id="editAttStatus" required>
+          <option value="Hadir">Hadir</option>
+          <option value="Tidak Hadir">Tidak Hadir</option>
+        </select>
+        <label for="editAttActivity">Kegiatan</label>
+        <textarea id="editAttActivity"></textarea>
+        <label for="editAttPhoto">Foto baru (opsional)</label>
+        <input id="editAttPhoto" type="file" accept="image/*">
+        <div style="margin-top:10px;">
+          <button type="submit" class="btn">Simpan</button>
+          <button type="button" class="btn small delete" onclick="deleteAttendanceFromModal()">Hapus</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Popup -->
+  <div id="popup" class="popup">Semangat!</div>
+
+<script>
+/* =========================
+   Data layer: localStorage helpers & init
+   ========================= */
+const ACCOUNTS_KEY = 'accounts';
+const ATT_KEY = 'attendances';
+const CURRENT_USER_KEY = 'currentUser';
+const USER_ROLE_KEY = 'userRole';
+
+function getAccounts(){
+  try {
+    return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)) || {};
+  } catch(e){
+    console.error('Failed parse accounts',e);
+    return {};
+  }
+}
+function setAccounts(obj){
+  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(obj));
+}
+function getAttendances(){
+  try {
+    return JSON.parse(localStorage.getItem(ATT_KEY)) || [];
+  } catch(e){
+    console.error('Failed parse attendances',e);
+    return [];
+  }
+}
+function setAttendances(arr){
+  localStorage.setItem(ATT_KEY, JSON.stringify(arr));
+}
+
+function initDefaults(){
+  const acc = getAccounts();
+  let changed = false;
+  if(!acc['staf']){
+    acc['staf'] = { password: '123', name: 'Staf Default', position: 'Staff', photo: null };
+    changed = true;
+  }
+  if(!acc['boss']){
+    acc['boss'] = { password: '2008', name: 'Boss', position: 'Admin', photo: null };
+    changed = true;
+  }
+  if(changed) setAccounts(acc);
+  // ensure attendances exists
+  if(!localStorage.getItem(ATT_KEY)){
+    setAttendances([]);
+  }
+}
+
+/* =========================
+   App / Navigation
+   ========================= */
+const loginPage = document.getElementById('loginPage');
+const staffPage = document.getElementById('staffPage');
+const bossPage = document.getElementById('bossPage');
+
+function showPageForRole(){
+  const role = localStorage.getItem(USER_ROLE_KEY);
+  const user = localStorage.getItem(CURRENT_USER_KEY);
+  if(role === 'boss' && user){
+    loginPage.classList.add('hidden');
+    staffPage.classList.add('hidden');
+    bossPage.classList.remove('hidden');
+    loadStaffTable();
+    loadAttendanceTable();
+  } else if(role === 'staff' && user){
+    loginPage.classList.add('hidden');
+    bossPage.classList.add('hidden');
+    staffPage.classList.remove('hidden');
+    initStaffForm();
+  } else {
+    // default to login
+    loginPage.classList.remove('hidden');
+    staffPage.classList.add('hidden');
+    bossPage.classList.add('hidden');
+  }
+}
+
+/* =========================
+   Login
+   ========================= */
+document.getElementById('loginForm').addEventListener('submit', (ev)=>{
+  ev.preventDefault();
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value;
+  const accounts = getAccounts();
+  if(accounts[username] && accounts[username].password === password){
+    // determine role
+    let role = 'staff';
+    if(username === 'boss') role = 'boss';
+    // save session
+    localStorage.setItem(CURRENT_USER_KEY, username);
+    localStorage.setItem(USER_ROLE_KEY, role);
+    // redirect
+    showPageForRole();
+    // clear login inputs
+    document.getElementById('loginForm').reset();
+  } else {
+    alert('Nama pengguna atau kata sandi salah!');
+  }
+});
+
+/* =========================
+   Logout
+   ========================= */
+document.getElementById('logoutStaff').addEventListener('click', ()=>{
+  logout();
+});
+document.getElementById('logoutBoss').addEventListener('click', ()=>{
+  logout();
+});
+function logout(){
+  localStorage.removeItem(CURRENT_USER_KEY);
+  localStorage.removeItem(USER_ROLE_KEY);
+  showPageForRole();
+}
+
+/* =========================
+   Staff Attendance Form
+   ========================= */
+const attName = document.getElementById('attName');
+const attTime = document.getElementById('attTime');
+const attStatus = document.getElementById('attStatus');
+const attActivity = document.getElementById('attActivity');
+const attPhoto = document.getElementById('attPhoto');
+
+function initStaffForm(){
+  const user = localStorage.getItem(CURRENT_USER_KEY);
+  const accounts = getAccounts();
+  const data = (accounts[user] || {});
+  attName.value = data.name || '';
+  updateTimeField();
+}
+
+function updateTimeField(){
+  attTime.value = new Date().toLocaleString('id-ID');
+}
+
+/* read file to base64 */
+function readFileToBase64(file){
+  return new Promise((resolve, reject)=>{
+    if(!file) { resolve(null); return; }
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('File read error'));
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById('attendanceForm').addEventListener('submit', async (ev)=>{
+  ev.preventDefault();
+  const name = attName.value.trim();
+  const time = attTime.value.trim();
+  const status = attStatus.value;
+  const activity = attActivity.value.trim();
+  if(!name || !time || !status) { alert('Mohon isi semua field yang wajib.'); return; }
+
+  const file = attPhoto.files[0];
+  let photo = null;
+  if(file){
+    try{ photo = await readFileToBase64(file); } catch(e){ console.warn('photo read err',e); photo = null; }
+  }
+
+  const attendances = getAttendances();
+  attendances.push({ name, time, status, activity, photo });
+  setAttendances(attendances);
+
+  // popup semangat
+  showPopup('Semangat!');
+
+  // reset status/activity/photo and update time auto, keep name
+  document.getElementById('attStatus').value = '';
+  document.getElementById('attActivity').value = '';
+  document.getElementById('attPhoto').value = '';
+  updateTimeField();
+
+  // If boss logged in elsewhere, boss page reloads on next show; but reload tables now if visible
+  loadAttendanceTable();
+});
+
+/* popup utility */
+function showPopup(msg='Semangat!'){
+  const pop = document.getElementById('popup');
+  pop.textContent = msg;
+  pop.style.display = 'block';
+  setTimeout(()=>{ pop.style.display = 'none'; }, 2000);
+}
+
+/* =========================
+   Boss: Add staff
+   ========================= */
+document.getElementById('addStaffForm').addEventListener('submit', async (ev)=>{
+  ev.preventDefault();
+  const username = document.getElementById('newUser').value.trim();
+  const password = document.getElementById('newPass').value;
+  const fullname = document.getElementById('newFullName').value.trim();
+  const pos = document.getElementById('newPos').value.trim();
+
+  if(!username || !password || !fullname || !pos){ alert('Mohon isi semua field yang wajib.'); return; }
+
+  const accounts = getAccounts();
+  if(accounts[username]){
+    alert('Username sudah ada!');
+    return;
+  }
+
+  const file = document.getElementById('newPhoto').files[0];
+  let photo = null;
+  if(file){
+    try{ photo = await readFileToBase64(file); } catch(e){ console.warn('photo read err',e); photo = null; }
+  }
+
+  accounts[username] = { password, name: fullname, position: pos, photo: photo || null };
+  setAccounts(accounts);
+  alert('Staf baru ditambahkan!');
+  document.getElementById('addStaffForm').reset();
+  loadStaffTable();
+});
+
+/* =========================
+   Boss: Staff Table
+   ========================= */
+function loadStaffTable(){
+  const tbody = document.querySelector('#staffTable tbody');
+  tbody.innerHTML = '';
+  const accounts = getAccounts();
+  const rows = [];
+  for(const username in accounts){
+    if(username === 'boss') continue; // exclude boss from staff list
+    const a = accounts[username];
+    const tr = document.createElement('tr');
+
+    const tdName = document.createElement('td'); tdName.textContent = a.name || '-';
+    const tdPos = document.createElement('td'); tdPos.textContent = a.position || '-';
+    const tdUser = document.createElement('td'); tdUser.textContent = username;
+    const tdPhoto = document.createElement('td');
+    if(a.photo){
+      const img = document.createElement('img'); img.src = a.photo; img.className = 'thumb'; img.alt = 'foto';
+      tdPhoto.appendChild(img);
+    } else {
+      tdPhoto.textContent = 'Tidak ada';
+      tdPhoto.classList.add('muted');
+    }
+    const tdAct = document.createElement('td');
+    const editBtn = document.createElement('button'); editBtn.className='btn small'; editBtn.textContent='Edit';
+    editBtn.addEventListener('click', ()=> openStaffEdit(username));
+    const delBtn = document.createElement('button'); delBtn.className='btn small delete'; delBtn.textContent='Hapus';
+    delBtn.addEventListener('click', ()=> {
+      if(confirm('Hapus staf ini?')) {
+        deleteStaff(username);
+      }
+    });
+    tdAct.appendChild(editBtn); tdAct.appendChild(delBtn);
+
+    tr.appendChild(tdName); tr.appendChild(tdPos); tr.appendChild(tdUser); tr.appendChild(tdPhoto); tr.appendChild(tdAct);
+    tbody.appendChild(tr);
+    rows.push(tr);
+  }
+
+  document.getElementById('noStaff').style.display = rows.length === 0 ? 'block' : 'none';
+}
+
+/* =========================
+   Staff Edit modal handlers
+   ========================= */
+function openStaffEdit(username){
+  const accounts = getAccounts();
+  const a = accounts[username];
+  if(!a) return alert('Akun tidak ditemukan.');
+
+  document.getElementById('editUsername').value = username;
+  document.getElementById('editUsernameDisplay').value = username;
+  document.getElementById('editFullName').value = a.name || '';
+  document.getElementById('editPos').value = a.position || '';
+  document.getElementById('editPass').value = '';
+  document.getElementById('editPhoto').value = '';
+  document.getElementById('staffEditModal').classList.remove('hidden');
+}
+
+function closeStaffEdit(){
+  document.getElementById('staffEditModal').classList.add('hidden');
+}
+
+/* delete staff by username */
+function deleteStaff(username){
+  const accounts = getAccounts();
+  if(!accounts[username]) { alert('Akun tidak ada'); return; }
+  delete accounts[username];
+  setAccounts(accounts);
+  loadStaffTable();
+}
+
+/* Delete via modal */
+function deleteStaffFromModal(){
+  if(!confirm('Hapus staf ini?')) return;
+  const username = document.getElementById('editUsername').value;
+  deleteStaff(username);
+  closeStaffEdit();
+}
+
+/* Edit submit */
+document.getElementById('staffEditForm').addEventListener('submit', async (ev)=>{
+  ev.preventDefault();
+  const username = document.getElementById('editUsername').value;
+  const newPass = document.getElementById('editPass').value;
+  const fullname = document.getElementById('editFullName').value.trim();
+  const pos = document.getElementById('editPos').value.trim();
+
+  if(!username || !fullname || !pos){ alert('Mohon isi nama dan posisi.'); return; }
+
+  const accounts = getAccounts();
+  if(!accounts[username]) { alert('Akun tidak ada'); return; }
+
+  const file = document.getElementById('editPhoto').files[0];
+  let photo = null;
+  if(file){
+    try{ photo = await readFileToBase64(file); } catch(e){ console.warn('photo read err',e); photo = null; }
+  }
+
+  if(newPass.trim()) accounts[username].password = newPass;
+  accounts[username].name = fullname;
+  accounts[username].position = pos;
+  if(photo) accounts[username].photo = photo;
+
+  setAccounts(accounts);
+  alert('Perubahan disimpan.');
+  closeStaffEdit();
+  loadStaffTable();
+});
+
+/* =========================
+   Attendance Table for Boss
+   ========================= */
+function loadAttendanceTable(){
+  const tbody = document.querySelector('#attTable tbody');
+  tbody.innerHTML = '';
+  const atts = getAttendances();
+  const rows = [];
+  atts.forEach((a, idx) => {
+    const tr = document.createElement('tr');
+    const tdName = document.createElement('td'); tdName.textContent = a.name || '-';
+    const tdTime = document.createElement('td'); tdTime.textContent = a.time || '-';
+    const tdStatus = document.createElement('td'); tdStatus.textContent = a.status || '-';
+    const tdAct = document.createElement('td'); tdAct.textContent = a.activity || '-';
+    const tdPhoto = document.createElement('td');
+    if(a.photo){
+      const img = document.createElement('img'); img.src = a.photo; img.className='thumb'; img.alt='foto';
+      tdPhoto.appendChild(img);
+    } else {
+      tdPhoto.textContent = 'Tidak ada';
+      tdPhoto.classList.add('muted');
+    }
+
+    const tdActBtn = document.createElement('td');
+    const editBtn = document.createElement('button'); editBtn.className='btn small'; editBtn.textContent='Edit';
+    editBtn.addEventListener('click', ()=> openAttEdit(idx));
+    const delBtn = document.createElement('button'); delBtn.className='btn small delete'; delBtn.textContent='Hapus';
+    delBtn.addEventListener('click', ()=> {
+      if(confirm('Hapus catatan ini?')) {
+        deleteAttendance(idx);
+      }
+    });
+    tdActBtn.appendChild(editBtn); tdActBtn.appendChild(delBtn);
+
+    tr.appendChild(tdName); tr.appendChild(tdTime); tr.appendChild(tdStatus); tr.appendChild(tdAct); tr.appendChild(tdPhoto); tr.appendChild(tdActBtn);
+    tbody.appendChild(tr);
+    rows.push(tr);
+  });
+
+  document.getElementById('noAttendances').style.display = rows.length === 0 ? 'block' : 'none';
+}
+
+/* Open attendance edit modal */
+function openAttEdit(index){
+  const atts = getAttendances();
+  const a = atts[index];
+  if(!a) return alert('Catatan tidak ditemukan.');
+  document.getElementById('editAttIndex').value = index;
+  document.getElementById('editAttName').value = a.name || '';
+  document.getElementById('editAttTime').value = a.time || '';
+  document.getElementById('editAttStatus').value = a.status || 'Hadir';
+  document.getElementById('editAttActivity').value = a.activity || '';
+  document.getElementById('editAttPhoto').value = '';
+  document.getElementById('attEditModal').classList.remove('hidden');
+}
+
+function closeAttEdit(){
+  document.getElementById('attEditModal').classList.add('hidden');
+}
+
+document.getElementById('attEditForm').addEventListener('submit', async (ev)=>{
+  ev.preventDefault();
+  const idx = parseInt(document.getElementById('editAttIndex').value);
+  const name = document.getElementById('editAttName').value.trim();
+  const time = document.getElementById('editAttTime').value.trim();
+  const status = document.getElementById('editAttStatus').value;
+  const activity = document.getElementById('editAttActivity').value.trim();
+
+  if(!name || !time || !status){ alert('Mohon isi semua field yang wajib.'); return; }
+
+  const file = document.getElementById('editAttPhoto').files[0];
+  let photo = null;
+  if(file){
+    try{ photo = await readFileToBase64(file); } catch(e){ console.warn('photo read err',e); photo = null; }
+  }
+
+  const atts = getAttendances();
+  if(!atts[idx]) { alert('Catatan tidak ditemukan.'); return; }
+
+  atts[idx].name = name;
+  atts[idx].time = time;
+  atts[idx].status = status;
+  atts[idx].activity = activity;
+  if(photo) atts[idx].photo = photo;
+
+  setAttendances(atts);
+  alert('Perubahan disimpan.');
+  closeAttEdit();
+  loadAttendanceTable();
+});
+
+function deleteAttendance(index){
+  const atts = getAttendances();
+  if(!atts[index]) return;
+  atts.splice(index,1);
+  setAttendances(atts);
+  loadAttendanceTable();
+}
+function deleteAttendanceFromModal(){
+  const idx = parseInt(document.getElementById('editAttIndex').value);
+  if(confirm('Hapus catatan ini?')){
+    deleteAttendance(idx);
+    closeAttEdit();
+  }
+}
+
+/* =========================
+   Security: prevent staff accessing boss page directly
+   ========================= */
+function guardRoutes(){
+  const role = localStorage.getItem(USER_ROLE_KEY);
+  const user = localStorage.getItem(CURRENT_USER_KEY);
+  // if a staff tried to open bossPage elements, hide them
+  if(!user || !role) { showPageForRole(); return; }
+  if(role === 'staff'){
+    // ensure boss page hidden
+    bossPage.classList.add('hidden');
+    staffPage.classList.remove('hidden');
+  } else if(role === 'boss'){
+    bossPage.classList.remove('hidden');
+    staffPage.classList.add('hidden');
+  }
+}
+
+/* =========================
+   On load initialization
+   ========================= */
+window.addEventListener('load', ()=>{
+  initDefaults();
+  // auto redirect if session exists
+  const user = localStorage.getItem(CURRENT_USER_KEY);
+  const role = localStorage.getItem(USER_ROLE_KEY);
+  if(user && role){
+    // quick sanity: if role mismatch for 'boss' username, normalize
+    if(user === 'boss' && role !== 'boss') localStorage.setItem(USER_ROLE_KEY,'boss');
+    if(user !== 'boss' && role === 'boss') localStorage.setItem(USER_ROLE_KEY,'staff');
+    showPageForRole();
+  } else {
+    showPageForRole();
+  }
+  guardRoutes();
+});
+
+/* make some functions globally accessible for inline onclicks */
+window.openStaffEdit = openStaffEdit;
+window.closeStaffEdit = closeStaffEdit;
+window.deleteStaffFromModal = deleteStaffFromModal;
+window.openAttEdit = openAttEdit;
+window.closeAttEdit = closeAttEdit;
+window.deleteAttendanceFromModal = deleteAttendanceFromModal;
+
+/* Optional: expose some helpers to console for debugging */
+console.log('MozaBeat Attendance loaded.'); 
+</script>
+</body>
+</html>
